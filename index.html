@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>SoloShow – Année 3</title>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{
+      font-family:Inter,system-ui,Arial,sans-serif;
+      background:linear-gradient(135deg,#667eea 0%,#764ba2 100%);
+      min-height:100vh;padding:24px;color:#222;
+    }
+    .container{
+      max-width:1100px;margin:0 auto;background:#fff;border-radius:12px;overflow:hidden;
+      box-shadow:0 12px 30px rgba(0,0,0,.18);
+    }
+    .header{padding:20px 28px;border-bottom:1px solid #eee}
+    h1{font-size:22px;color:#333;margin-bottom:6px}
+    .subtitle{color:#666;font-style:italic}
+    .tabs{display:flex;background:#f7f7f7;border-bottom:2px solid #eee}
+    .tab{flex:1;padding:14px;text-align:center;cursor:pointer;font-weight:700;color:#444;border:none;background:transparent}
+    .tab.active{background:#fff;border-bottom:3px solid #667eea;color:#1b3aa6}
+    .content{display:flex;gap:24px;padding:24px}
+    .left{flex:1}
+    .right{width:360px}
+    form .form-group{margin-bottom:12px}
+    label{display:block;font-weight:700;margin-bottom:6px;color:#333}
+    input[type="text"],input[type="email"],input[type="date"]{
+      width:100%;padding:10px;border:1px solid #ddd;border-radius:6px;font-size:14px;
+    }
+    .btn{display:inline-block;padding:10px 14px;border-radius:8px;border:none;cursor:pointer;font-weight:700}
+    .btn-primary{background:#667eea;color:#fff}
+    .btn-ghost{background:transparent;border:1px solid #ddd;color:#333}
+    .btn-danger{background:#f44336;color:#fff}
+    .btn-success{background:#4caf50;color:#fff}
+    .table-wrapper{overflow-x:auto;background:white;border-radius:8px;padding:12px;border:1px solid #eee}
+    table{width:100%;border-collapse:collapse}
+    th,td{padding:10px;border-bottom:1px solid #f1f1f1;text-align:center;font-size:14px}
+    th{background:#667eea;color:#fff;font-weight:700;position:sticky;top:0}
+    .slot-taken{background:#fff6f6}
+    .alert{padding:10px;border-radius:8px;margin-bottom:12px}
+    .alert-success{background:#e6f4ea;color:#155724;border:1px solid #cfe7d7}
+    .alert-error{background:#fcebea;color:#7a1414;border:1px solid #f5c6c6}
+    .alert-info{background:#fff8e6;color:#6a5900;border:1px solid #f3e8b6}
+    .appointments-list{max-height:380px;overflow:auto;border:1px solid #eee;border-radius:8px;padding:8px;background:#fafafa}
+    .appointment-item{padding:10px;border-bottom:1px solid #f0f0f0;display:flex;justify-content:space-between;align-items:center}
+    .appointment-item:last-child{border-bottom:none}
+    @media(max-width:980px){.content{flex-direction:column}.right{width:100%}}
+  </style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <h1>SoloShow – Année 3</h1>
+    <div class="subtitle">Remplissez vos informations et cochez UN SEUL créneau</div>
+  </div>
+
+  <div class="tabs">
+    <button id="tab-student" class="tab active">📅 Inscription Étudiant</button>
+    <button id="tab-admin" class="tab">🔐 Administration</button>
+  </div>
+
+  <div class="content">
+    <!-- Étudiant -->
+    <div class="left">
+      <div id="messages"></div>
+      <div class="alert alert-info">
+        <strong>Date du RDV : </strong><span id="current-rdv-date">Non définie par l'administrateur</span>
+      </div>
+
+      <form id="student-form">
+        <div class="form-group">
+          <label for="nom">Nom *</label>
+          <input id="nom" type="text" required>
+        </div>
+        <div class="form-group">
+          <label for="prenom">Prénom *</label>
+          <input id="prenom" type="text" required>
+        </div>
+        <div class="form-group">
+          <label for="email">Email *</label>
+          <input id="email" type="email" required>
+        </div>
+        <div class="form-group">
+          <label for="lieu">Lieu d’exposition <span style="color:red;">(Obligatoire)</span></label>
+          <input id="lieu" type="text" required placeholder="Ex : Salle A, Mur 2...">
+        </div>
+
+        <h3 style="margin:12px 0">Sélectionnez votre créneau :</h3>
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Choix</th>
+                <th>Heure</th>
+                <th>Lieu d’exposition</th>
+                <th>Nom + prénom + mail</th>
+              </tr>
+            </thead>
+            <tbody id="schedule-body"></tbody>
+          </table>
+        </div>
+
+        <div style="margin-top:16px;">
+          <button type="submit" class="btn btn-primary">✓ Valider mon inscription</button>
+          <button type="button" class="btn btn-ghost" onclick="resetStudentForm()">↻ Réinitialiser</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Admin -->
+    <div class="right">
+      <div style="padding:12px;background:#fff;border-radius:8px;border:1px solid #eee">
+        <div class="form-group">
+          <label for="admin-password">Mot de passe administrateur</label>
+          <input id="admin-password" type="password" placeholder="Entrez le mot de passe">
+        </div>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-success" onclick="verifyAdmin()">🔓 Se connecter</button>
+          <button class="btn btn-ghost" onclick="logoutAdmin()">Se déconnecter</button>
+        </div>
+
+        <div id="admin-panel" style="margin-top:12px;display:none">
+          <hr style="margin:12px 0;border:none;border-top:1px solid #f0f0f0">
+          <div class="form-group">
+            <label for="admin-rdv-date">Date du RDV</label>
+            <input id="admin-rdv-date" type="date">
+          </div>
+          <div style="display:flex;gap:8px;margin-bottom:8px">
+            <button class="btn btn-primary" onclick="setRdvDate()">💾 Définir la date</button>
+            <button class="btn btn-danger" onclick="resetAllAppointments()">🗑️ Tout réinitialiser</button>
+            <button class="btn btn-ghost" onclick="exportData()">📥 Exporter CSV</button>
+          </div>
+
+          <strong>Liste des inscriptions</strong>
+          <div class="appointments-list" id="appointments-list"></div>
+        </div>
+        <div id="admin-message" style="margin-top:12px"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const ADMIN_PASSWORD = 'admin123';
+const TIMES = ['9h00','9h30','10h00','10h30','11h00','11h30','12h00','12h30','14h00','14h30','15h00','15h30','16h00','16h30','17h00','17h30'];
+let appointments={}, rdvDate=null, adminConnected=false;
+
+document.addEventListener('DOMContentLoaded',()=>{
+  loadData(); renderSchedule(); updateDateDisplay();
+  document.getElementById('tab-student').onclick=()=>switchTab('student');
+  document.getElementById('tab-admin').onclick=()=>switchTab('admin');
+});
+
+function switchTab(tab){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('tab-'+tab).classList.add('active');
+}
+
+function renderSchedule(){
+  const body=document.getElementById('schedule-body');
+  body.innerHTML='';
+  TIMES.forEach(time=>{
+    const tr=document.createElement('tr');
+    const tdCheck=document.createElement('td');
+    const tdTime=document.createElement('td');
+    const tdLieu=document.createElement('td');
+    const tdInfo=document.createElement('td');
+
+    tdTime.textContent=time;
+    if(appointments[time]){
+      const a=appointments[time];
+      tdLieu.textContent=a.lieu;
+      tdInfo.innerHTML=`<strong>${a.nom} ${a.prenom}</strong><br><span class="small">${a.email}</span>`;
+      tdCheck.innerHTML='<input type="checkbox" disabled>';
+      tr.classList.add('slot-taken');
+    } else {
+      tdLieu.textContent='—';
+      const cb=document.createElement('input');
+      cb.type='checkbox'; cb.name='selected-time'; cb.value=time;
+      cb.onchange=handleCheckSelection;
+      tdCheck.appendChild(cb);
+      tdInfo.textContent='';
+    }
+
+    tr.appendChild(tdCheck);
+    tr.appendChild(tdTime);
+    tr.appendChild(tdLieu);
+    tr.appendChild(tdInfo);
+    body.appendChild(tr);
+  });
+}
+
+function handleCheckSelection(e){
+  const boxes=document.querySelectorAll('input[name="selected-time"]');
+  boxes.forEach(b=>{if(b!==e.target)b.checked=false;});
+}
+
+document.getElementById('student-form').onsubmit=e=>{
+  e.preventDefault();
+  clearMessage();
+
+  if(!rdvDate){showMessage('⚠️ La date du RDV n\'est pas encore définie.','error');return;}
+
+  const nom=document.getElementById('nom').value.trim();
+  const prenom=document.getElementById('prenom').value.trim();
+  const email=document.getElementById('email').value.trim();
+  const lieu=document.getElementById('lieu').value.trim();
+
+  if(!nom||!prenom||!email||!lieu){showMessage('⚠️ Tous les champs sont obligatoires.','error');return;}
+
+  const checked=document.querySelector('input[name="selected-time"]:checked');
+  if(!checked){showMessage('⚠️ Sélectionnez un créneau.','error');return;}
+  const time=checked.value;
+  if(appointments[time]){showMessage('⚠️ Ce créneau est déjà pris.','error');return;}
+
+  const appt={date:rdvDate,nom,prenom,email,lieu,timestamp:new Date().toISOString()};
+  appointments[time]=appt;
+  saveData();
+  renderSchedule();
+  showMessage(`✓ Inscription confirmée à ${time} – ${lieu}.`,'success');
+  resetStudentForm();
+}
+
+function resetStudentForm(){
+  ['nom','prenom','email','lieu'].forEach(id=>document.getElementById(id).value='');
+  document.querySelectorAll('input[name="selected-time"]').forEach(cb=>cb.checked=false);
+}
+
+function verifyAdmin(){
+  const pass=document.getElementById('admin-password').value;
+  if(pass===ADMIN_PASSWORD){
+    adminConnected=true;
+    document.getElementById('admin-panel').style.display='block';
+    if(rdvDate)document.getElementById('admin-rdv-date').value=rdvDate;
+    renderAppointmentsList();
+    document.getElementById('admin-message').innerHTML='<div class="alert alert-success">✓ Connecté</div>';
+  }else{
+    document.getElementById('admin-message').innerHTML='<div class="alert alert-error">Mot de passe incorrect</div>';
+  }
+}
+function logoutAdmin(){adminConnected=false;document.getElementById('admin-panel').style.display='none';}
+function setRdvDate(){
+  if(!adminConnected)return;
+  const val=document.getElementById('admin-rdv-date').value;
+  if(!val)return alert('Choisissez une date');
+  if(Object.keys(appointments).length>0 && val!==rdvDate){
+    if(!confirm('Changer la date effacera toutes les inscriptions. Continuer ?'))return;
+    appointments={};
+  }
+  rdvDate=val;saveData();updateDateDisplay();renderSchedule();renderAppointmentsList();
+}
+function renderAppointmentsList(){
+  const list=document.getElementById('appointments-list');
+  list.innerHTML='';
+  const entries=Object.entries(appointments);
+  if(entries.length===0){list.innerHTML='<div style="text-align:center;color:#999;padding:20px">Aucune inscription</div>';return;}
+  entries.forEach(([t,a])=>{
+    const div=document.createElement('div');
+    div.className='appointment-item';
+    div.innerHTML=`<div><b>${t}</b> – ${a.nom} ${a.prenom}<br><span class="small">${a.email}</span><br><span class="small">Lieu : ${a.lieu}</span></div>
+    <button class="btn btn-ghost" onclick="deleteAppointment('${t}')">✗</button>`;
+    list.appendChild(div);
+  });
+}
+function deleteAppointment(t){if(confirm('Supprimer ?')){delete appointments[t];saveData();renderSchedule();renderAppointmentsList();}}
+function resetAllAppointments(){if(confirm('Tout supprimer ?')){appointments={};saveData();renderSchedule();renderAppointmentsList();}}
+function exportData(){
+  let csv='Date,Heure,Lieu,Nom,Prénom,Email\n';
+  Object.entries(appointments).forEach(([t,a])=>csv+=`${a.date},${t},${a.lieu},${a.nom},${a.prenom},${a.email}\n`);
+  const blob=new Blob([csv],{type:'text/csv'});const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download='rendezvous.csv';a.click();URL.revokeObjectURL(url);
+}
+
+function showMessage(m,t){
+  const c=document.getElementById('messages');
+  c.innerHTML=`<div class="alert alert-${t}">${m}</div>`;
+  setTimeout(()=>c.innerHTML='',5000);
+}
+function clearMessage(){document.getElementById('messages').innerHTML='';}
+function loadData(){
+  const a=localStorage.getItem('appointments');if(a)appointments=JSON.parse(a);
+  const d=localStorage.getItem('rdv_date');if(d)rdvDate=d;
+}
+function saveData(){
+  localStorage.setItem('appointments',JSON.stringify(appointments));
+  if(rdvDate)localStorage.setItem('rdv_date',rdvDate);
+}
+function updateDateDisplay(){
+  const el=document.getElementById('current-rdv-date');
+  if(rdvDate){
+    const date=new Date(rdvDate+'T00:00');
+    el.textContent=date.toLocaleDateString('fr-FR',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+    el.style.color='#155724';
+  }else{
+    el.textContent="Non définie par l'administrateur";
+    el.style.color='#6a5900';
+  }
+}
+</script>
+</body>
+</html>
